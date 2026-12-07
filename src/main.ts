@@ -21,6 +21,7 @@ import { cancelShowing, finishShowing } from "./program/closure.js";
 import { planningDesk } from "./program/planning.js";
 import { addFilm, addGrant, revokeGrant } from "./program/licensing.js";
 import { assignCopy, cueCheck, inspectCopy, materialStatus, receiveCopy, registerCopy, returnCopies, sendCopy } from "./program/materials.js";
+import { createRelay, registerDelay, rerouteRelay } from "./program/relay.js";
 import { rightsReport, screenReadiness } from "./program/readiness.js";
 
 interface Command {
@@ -54,6 +55,9 @@ const commandMap = new Map<string, Command>(Object.entries({
   "/program/suspend-pass": command(program,"id",(s,b,_,at)=>suspendPass(s,onlyId(b),at)),
   "/program/vouchers": command(program,"id",addVoucher),
   "/program/copies": command(program,"id",registerCopy),
+  "/program/relays": command(program,"id",(s,b,a)=>createRelay(s,b,a.id)),
+  "/program/reroute": command(program,"id",(s,b,a)=>rerouteRelay(s,b,a.id)),
+  "/venue/delay": command(venue,"copy",(s,b,a)=>registerDelay(s,b,a.id)),
   "/venue/inspect": command(venue,"copy",(s,b,a)=>inspectCopy(s,b,a.id)),
   "/venue/send": command(venue,"copy",(s,b,a)=>sendCopy(s,b,a.id)),
   "/venue/receive": command(venue,"copy",(s,b,a)=>receiveCopy(s,b,a.id)),
@@ -85,7 +89,8 @@ const commandMap = new Map<string, Command>(Object.entries({
 }));
 
 const liveTime = new Set([
-  "/program/revoke","/program/cancel","/venue/inspect","/venue/send","/venue/receive",
+  "/program/revoke","/program/cancel","/program/relays","/program/reroute","/venue/delay",
+  "/venue/inspect","/venue/send","/venue/receive",
   "/venue/assign","/venue/cue","/venue/return","/venue/scan","/self/hold",
   "/self/order","/self/refund","/self/wait",
 ]);
@@ -143,7 +148,7 @@ function staffRead(path: string,a: Operator,s: State,query: URLSearchParams,now:
     case "/program/planning": {
       requireRole(a,program);
       const {from,until}=dateRange(query,now);
-      return planningDesk(s,from,until,optId(query,"city"));
+      return planningDesk(s,from,until,optId(query,"city"),now);
     }
     case "/venue/materials":
       requireRole(a,venue);

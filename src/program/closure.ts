@@ -2,6 +2,7 @@ import type { State } from "../kernel/state.js";
 import { blocked, id, object, text, timestamp } from "../kernel/validation.js";
 import { screening } from "./calendar.js";
 import { releaseCopies } from "./materials.js";
+import { retireFromRelay } from "./relay.js";
 import { refundOrder } from "../booking/orders.js";
 
 export function cancelShowing(s: State,input: unknown) {
@@ -29,6 +30,7 @@ export function cancelShowing(s: State,input: unknown) {
   show.status="cancelled";
   show.closedReason=reason;
   show.version++;
+  retireFromRelay(s,show,at);
   return {show,refunds,released};
 }
 
@@ -46,5 +48,6 @@ export function finishShowing(s: State,key: string,at: number) {
   releaseCopies(s,show,at,false);
   show.status="finished";
   show.version++;
+  retireFromRelay(s,show,at);
   return show;
 }

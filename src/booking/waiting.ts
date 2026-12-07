@@ -1,6 +1,7 @@
 import type { QueueItem, State } from "../kernel/state.js";
 import { blocked, forbidden, get, id, integer, MINUTE, object, select, timestamp, within } from "../kernel/validation.js";
 import { screening } from "../program/calendar.js";
+import { salePaused } from "../program/relay.js";
 import { effectiveHold, propose } from "./inventory.js";
 import { createHold } from "./orders.js";
 
@@ -15,6 +16,9 @@ export function joinQueue(s: State, input: unknown, customer: string) {
   if(show.status!=="published" || show.audience==="industry" || !within(show.saleStart,show.saleEnd,at)
       || account.age<show.minimumAge) {
     blocked("cannot_queue","此观众或场次当前不能候补");
+  }
+  if(salePaused(s,show.id)) {
+    blocked("sale_paused","该场因拷贝接力调整临时停售，待办理状态明确后恢复");
   }
   if(s.leases.some(x=>x.id===key || (x.session===show.id && x.customer===customer &&
     (x.status==="waiting" || x.status==="offered" || x.status==="booked")))) {

@@ -1,5 +1,6 @@
 import type { DeskCount } from "../accounts/reconcile.js";
 import type { Assignment, Copy, Delivery } from "../program/materials.js";
+import type { CareRecord, DelayRecord, Relay } from "../program/relay.js";
 export const TYPES = ["public", "industry", "outdoor"] as const;
 export type Audience = typeof TYPES[number];
 
@@ -194,11 +195,14 @@ export interface State {
   copies: Copy[];
   deliveries: Delivery[];
   assignments: Assignment[];
+  relays: Relay[];
+  care: CareRecord[];
+  delays: DelayRecord[];
 }
 
 export function newState(): State {
   return {
-    formatVersion: 1,
+    formatVersion: 2,
     revision: 0,
     screens: [],
     films: [],
@@ -218,5 +222,15 @@ export function newState(): State {
     copies: [],
     deliveries: [],
     assignments: [],
+    relays: [],
+    care: [],
+    delays: [],
   };
+}
+
+export function normalizeState(state: State): State {
+  state.relays ??= [];
+  state.care ??= [];
+  state.delays ??= [];
+  return state;
 }

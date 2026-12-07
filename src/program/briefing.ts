@@ -4,6 +4,7 @@ import { doorCounts } from "../doors/admission.js";
 import { blocked, get, MINUTE, overlap } from "../kernel/validation.js";
 import { screenById } from "./calendar.js";
 import { screenReadiness } from "./readiness.js";
+import { currentCare } from "./relay.js";
 
 function admissionWindow(show: Session) {
   return {open:show.start-30*MINUTE,close:show.start+15*MINUTE};
@@ -88,6 +89,11 @@ export function crewBriefing(s: State,site: string,from: number,until: number,at
     const window=admissionWindow(show);
     return show.status==="published" && keys.has(show.screen) && overlap(window.open,window.close,from,until);
   }).sort((a,b)=>a.start-b.start || a.id.localeCompare(b.id));
+  const care=s.sessions.filter(show=>show.status==="published" && keys.has(show.screen))
+    .flatMap(show=>{
+      const record=currentCare(s,show.id);
+      return record ? [{session:show.id,start:show.start,kind:record.kind,reason:record.reason,at:record.at,by:record.by}] : [];
+    }).sort((a,b)=>a.start-b.start || a.session.localeCompare(b.session));
   return {
     site,from,until,asOf:at,
     sessions:shows.map(show=>({
@@ -98,5 +104,6 @@ export function crewBriefing(s: State,site: string,from: number,until: number,at
     })),
     sharedEntrancePeriods:crewTiming(s,shows),
     materialTasks:nextMaterialTasks(s,shows,site,at),
+    care,
   };
 }

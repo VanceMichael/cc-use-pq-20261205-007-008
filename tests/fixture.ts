@@ -20,6 +20,7 @@ const principals = {
   finance:["finance-desk","finance"],
   north:["north-site","venue"],
   south:["south-site","venue"],
+  east:["east-site","venue"],
   alice:["alice","customer"],
   bob:["bob","customer"],
   carol:["carol","customer"],
@@ -131,6 +132,12 @@ export async function northRoom(office: Office) {
 export async function southRoom(office: Office) {
   await office.apply("/program/screens","program",{
     id:"south-room",city:"sanya",site:"south-site",title:"三亚室外点",kind:"outdoor",standing:3,turnover:20,seats:[],
+  });
+}
+
+export async function eastRoom(office: Office) {
+  await office.apply("/program/screens","program",{
+    id:"east-room",city:"sanya",site:"east-site",title:"三亚二厅",kind:"indoor",standing:0,turnover:15,seats,
   });
 }
 

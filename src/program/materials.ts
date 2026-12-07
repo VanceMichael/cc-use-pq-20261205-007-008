@@ -1,6 +1,7 @@
 import type { Session, State } from "../kernel/state.js";
 import { blocked, get, id, integer, list, MINUTE, object, select, text, timestamp, unique, yesNo } from "../kernel/validation.js";
 import { screenById, screening } from "./calendar.js";
+import { clearCareForSession, currentCare } from "./relay.js";
 
 export interface Copy {
   id: string;
@@ -132,6 +133,7 @@ export function assignCopy(s: State,input: unknown,site: string) {
   }
   const result:Assignment={session:show.id,copy:copy.id,assignedAt:at,checkedAt:null,feedback:null,releasedAt:null};
   s.assignments.push(result);
+  clearCareForSession(s,show.id,at,"拷贝已到馆验收并分配，恢复售票与现场准备",site);
   return result;
 }
 
@@ -148,6 +150,7 @@ export function cueCheck(s: State,input: unknown,site: string) {
   }
   assign.checkedAt=at;
   assign.feedback=text(d.notes,"试放登记");
+  clearCareForSession(s,show.id,at,"试放完成，恢复售票与现场准备",site);
   return assign;
 }
 
@@ -169,10 +172,20 @@ export function materialStatus(s: State,site: string) {
   }
   const copies=s.copies.filter(related);
   const IDs=new Set(copies.map(x=>x.id));
+  const commitments=s.relays.filter(relay=>relay.closedAt===null).flatMap(relay=>
+    relay.stops.filter(stop=>{
+      const show=screening(s,stop.session);
+      return (show.status==="draft" || show.status==="published") && screenById(s,show.screen).site===site;
+    }).map(stop=>({
+      relay:relay.id,copy:relay.copy,session:stop.session,
+      receiveBy:stop.receiveBy,travelMinutes:stop.travelMinutes,
+      care:currentCare(s,stop.session)?.kind??null,
+    })));
   return {
     site,copies,
     enRoute:s.deliveries.filter(x=>IDs.has(x.copy) && x.receivedAt===null),
     assignments:s.assignments.filter(x=>IDs.has(x.copy) && x.releasedAt===null),
+    commitments,
   };
 }
 

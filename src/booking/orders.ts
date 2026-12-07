@@ -1,6 +1,7 @@
 import type { Hold, Order, Session, State, Ticket } from "../kernel/state.js";
 import { amount, blocked, forbidden, get, id, integer, MINUTE, object, text, timestamp, unique, within, list } from "../kernel/validation.js";
 import { screening } from "../program/calendar.js";
+import { salePaused } from "../program/relay.js";
 import { ledger } from "../accounts/ledger.js";
 import { effectiveHold, selection } from "./inventory.js";
 import { verifyAccess, voucherDiscount } from "./benefits.js";
@@ -17,6 +18,9 @@ export function createHold(s: State,input: unknown,requestedBy?: string) {
   const show=screening(s,id(data.session,"场次"));
   const at=timestamp(data.at,"预留时间");
   ensureSale(show,at);
+  if(salePaused(s,show.id)) {
+    blocked("sale_paused","该场因拷贝接力调整临时停售，待办理状态明确后恢复");
+  }
   if(s.holds.some(x=>x.id===key)) {
     blocked("hold_exists","预留编号已使用");
   }

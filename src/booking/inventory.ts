@@ -1,6 +1,7 @@
 import type { Hold, Screen, Seat, Session, State } from "../kernel/state.js";
 import { blocked, get } from "../kernel/validation.js";
 import { screenById } from "../program/calendar.js";
+import { salePaused } from "../program/relay.js";
 
 export function effectiveHold(hold: Hold, at: number): boolean {
   return hold.status === "held" && hold.at <= at && at < hold.expires;
@@ -89,7 +90,7 @@ export function displayedInventory(s: State, show: Session, at: number) {
   return {
     session:show.id,
     version:show.version,
-    open:show.status==="published" && at>=show.saleStart && at<show.saleEnd,
+    open:show.status==="published" && at>=show.saleStart && at<show.saleEnd && !salePaused(s,show.id),
     free:stock.free,
     standing:stock.venue.kind==="outdoor" ? stock.standing : null,
   };

@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { newState } from "./state.js";
+import { newState, normalizeState } from "./state.js";
 import type { State } from "./state.js";
 import { blocked, digest } from "./validation.js";
 
@@ -55,7 +55,7 @@ export class FestivalStore {
     if (!snapshot) {
       throw new Error("缺少有效状态快照");
     }
-    return JSON.parse(String(snapshot.json)) as State;
+    return normalizeState(JSON.parse(String(snapshot.json)) as State);
   }
 
   write(context: Context, apply: (state: State) => CommandResult) {

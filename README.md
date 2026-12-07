@@ -15,13 +15,15 @@
 | 协作方 | GET | POST |
 | --- | --- | --- |
 | 公开 | `/health`、`/schedule?from&until&city`、`/inventory?session` | |
-| 排片 | `/program/planning?from&until&city`、`/program/rights?film`、`/program/history?subject&after&limit` | `/program/films`、`/program/grants`、`/program/revoke`、`/program/screens`、`/program/blackouts`、`/program/draft`、`/program/publish`、`/program/cancel` |
+| 排片 | `/program/planning?from&until&city`、`/program/rights?film`、`/program/history?subject&after&limit` | `/program/films`、`/program/grants`、`/program/revoke`、`/program/screens`、`/program/blackouts`、`/program/draft`、`/program/publish`、`/program/cancel`、`/program/relays`、`/program/reroute` |
 | 观众登记 | | `/program/customers`、`/program/passes`、`/program/suspend-pass`、`/program/vouchers` |
-| 拷贝和值班场馆 | `/venue/materials`、`/venue/readiness?from&until`、`/venue/briefing?from&until` | `/program/copies`（排片）、`/venue/inspect`、`/venue/send`、`/venue/receive`、`/venue/assign`、`/venue/cue`、`/venue/return` |
+| 拷贝和值班场馆 | `/venue/materials`、`/venue/readiness?from&until`、`/venue/briefing?from&until` | `/program/copies`（排片）、`/venue/inspect`、`/venue/send`、`/venue/receive`、`/venue/assign`、`/venue/cue`、`/venue/return`、`/venue/delay` |
 | 观众 | `/self/order?id`、`/self/queue`、`/self/itinerary?from&until` | `/self/hold`、`/self/release`、`/self/order`、`/self/refund`、`/self/wait`、`/self/withdraw` |
 | 现场 | `/venue/doors?session`、`/venue/closeout?day` | `/venue/scan`、`/venue/offer`、`/venue/expire`、`/venue/finish` |
 | 财务 | `/finance/day?site&day`、`/finance/statement?id`、`/finance/reconciliation?site&day`、`/finance/audit` | `/finance/statement`、`/venue/acknowledge`（清单场馆）、`/venue/counts`（现场回执） |
 
 `src/program` 处理放映权、排期、交接和准备情况，`src/booking` 处理座位、通证、购票和候补，`src/doors` 独立记录入场，`src/accounts` 写入收退款和对账明细。办理写入会在一个 SQLite 事务内同时登记状态、幂等回执和活动记录。无障碍位可以单独使用，陪同位需要与配对无障碍位一同预留。露天场按站席处理并且免费。账目保留现金和消费券补贴两项，已出清单的明细不随现场对账版本改变。
+
+同一拷贝跨馆巡回时，排片用 `/program/relays` 登记接力承诺：每一站登记场次、目的馆最晚验收时点和自上一站清场完成起算的运送分钟，清场加运送赶不上最晚验收的排法会被拒绝。`/program/planning` 展示整条接力及各站状态与预计到馆时间，`/venue/materials` 列出承诺给本馆的站点。场馆用 `/venue/delay` 登记交出或接收延误并给出新的预计可验收时点：下一站预计仍能按期验收时标记保留，预计无法及时验收试放的已公开场进入临时停买（只停新的预留和候补，已付款订单、已登记预留的付款和现场放行都不受影响）。拷贝到馆验收并分配或试放完成后自动恢复售票。`/program/reroute` 调整接力：被撤下的已公开场标记为需联系购票人，补位的一站要求替换拷贝已在目的馆验收就绪，未公开的草稿站可自由调整。已验收并试放成功的场次不受迟到的延途消息影响。值班员在 `/venue/briefing` 的 `care` 中看到要保留、临时停买或需联系购票人的场次及原因。
 
 用于接入和测试的实际请求字段见 `tests/fixture.ts` 和各业务测试。对账登记保留每次现场导出物的编号、版本和回执行，票务账目仍来自服务首次确认的收退款。

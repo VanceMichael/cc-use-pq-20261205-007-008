@@ -1,6 +1,8 @@
 import type { Grant, Screen, Session, State } from "../kernel/state.js";
 import { MINUTE, overlap } from "../kernel/validation.js";
 import { grantUsage, matchingGrants } from "./licensing.js";
+import { screenById, screening } from "./calendar.js";
+import { relayView } from "./relay.js";
 
 function doorsPeriod(show: Session,screen: Screen) {
   return {start:show.start,end:show.end+screen.turnover*MINUTE};
@@ -69,7 +71,7 @@ function activeView(s: State,show: Session) {
   };
 }
 
-export function planningDesk(s: State,from: number,until: number,city?: string) {
+export function planningDesk(s: State,from: number,until: number,city: string | undefined,at: number) {
   const rooms=s.screens.filter(room=>!city || room.city===city);
   const byRoom=new Map(rooms.map(room=>[room.id,room]));
   const sessions=s.sessions.filter(show=>byRoom.has(show.screen) && overlap(show.start,show.end,from,until))
@@ -83,8 +85,12 @@ export function planningDesk(s: State,from: number,until: number,city?: string) 
   });
   const committed=sessions.filter(show=>show.status==="published" || show.status==="finished");
   const orderedRooms=rooms.sort((a,b)=>a.city.localeCompare(b.city)||a.id.localeCompare(b.id));
+  const relays=s.relays.filter(relay=>relay.stops.some(stop=>{
+    const show=screening(s,stop.session);
+    return overlap(show.start,show.end,from,until) && (!city || screenById(s,show.screen).city===city);
+  })).map(relay=>relayView(s,relay,at));
   return {
-    from,until,drafts,
+    from,until,drafts,relays,
     screens:orderedRooms.map(room=>({
       id:room.id,site:room.site,city:room.city,
       closures:room.blackouts.filter(x=>overlap(x.start,x.end,from,until)).sort((a,b)=>a.start-b.start),
